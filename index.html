@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Eye-Gaze Learning MVP (Prototype)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">👁️‍🗨️ Eye-Gaze MVP</div>
+    <div class="status" id="status">
+      <span class="pill" id="camPill">Камера: …</span>
+      <span class="pill" id="calPill">Калібровка: …</span>
+      <span class="pill" id="dwellPill">Dwell: …</span>
+      <button class="ghost" id="pauseBtn" title="Пауза/Продовжити gaze">⏸</button>
+      <button class="ghost" id="recalBtn" title="Повторити калібровку">🎯</button>
+    </div>
+  </header>
+
+  <!-- Gaze pointer -->
+  <div id="gazePointer" aria-hidden="true"></div>
+
+  <!-- Consent / Privacy -->
+  <section class="screen active" id="screen-consent">
+    <div class="card">
+      <h1>Доступність без рук</h1>
+      <p class="lead">
+        Цей прототип дозволяє керувати платформою поглядом через вебкамеру (WebGazer.js).
+      </p>
+      <ul>
+        <li>Відео НЕ зберігається та не надсилається на сервер (працює локально у браузері).</li>
+        <li>Для роботи потрібні: хороше освітлення, обличчя в кадрі, сучасний браузер (Chrome/Edge).</li>
+        <li>Ви можете вимкнути gaze в будь-який момент кнопкою ⏸.</li>
+      </ul>
+      <div class="row">
+        <button class="primary big" id="btnConsent">Увімкнути камеру</button>
+        <button class="big" id="btnDemoNoCam" title="Запустити без камери (для верстки/демо)">Демо без камери</button>
+      </div>
+      <p class="hint">Порада: відкрийте на <b>localhost</b> (https не потрібно для localhost).</p>
+    </div>
+  </section>
+
+  <!-- Calibration -->
+  <section class="screen" id="screen-calibration">
+    <div class="card wide">
+      <h2>Калібровка</h2>
+      <p class="lead">Дивіться на кожну точку, доки не заповниться кільце. Потрібно зібрати 9 точок.</p>
+      <div class="cal-grid" id="calGrid" aria-label="Калібрувальні точки"></div>
+      <div class="row">
+        <button class="primary big" id="btnCalDone" disabled>Готово →</button>
+        <button class="big" id="btnCalReset">Почати заново</button>
+        <button class="big" id="btnCalSkip" title="Пропустити (точність буде гірша)">Пропустити</button>
+      </div>
+      <p class="hint">Якщо є помилкові спрацьовування — збільшіть dwell у Налаштуваннях.</p>
+    </div>
+  </section>
+
+  <!-- Home -->
+  <section class="screen" id="screen-home">
+    <div class="card wide">
+      <h2>Головне меню</h2>
+      <div class="tiles">
+        <button class="tile" data-gaze="true" id="goLessons">
+          <div class="tileIcon">📚</div>
+          <div class="tileText">
+            <div class="tileTitle">Уроки</div>
+            <div class="tileSub">3 міні-уроки + квіз</div>
+          </div>
+        </button>
+
+        <button class="tile" data-gaze="true" id="goGame">
+          <div class="tileIcon">🎯</div>
+          <div class="tileText">
+            <div class="tileTitle">Тренажер погляду</div>
+            <div class="tileSub">Гра для точності й фіксації</div>
+          </div>
+        </button>
+
+        <button class="tile" data-gaze="true" id="goSettings">
+          <div class="tileIcon">⚙️</div>
+          <div class="tileText">
+            <div class="tileTitle">Налаштування</div>
+            <div class="tileSub">Dwell, стабільність, автоадаптація</div>
+          </div>
+        </button>
+      </div>
+      <div class="progressBox">
+        <div class="progressTitle">Прогрес</div>
+        <div id="progressText">—</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Lessons list -->
+  <section class="screen" id="screen-lessons">
+    <div class="card wide">
+      <div class="row space">
+        <h2>Уроки</h2>
+        <button class="ghost big" data-gaze="true" id="backHome1">← Меню</button>
+      </div>
+      <div id="lessonsList" class="list"></div>
+    </div>
+  </section>
+
+  <!-- Lesson player -->
+  <section class="screen" id="screen-lesson">
+    <div class="card wide">
+      <div class="row space">
+        <div>
+          <div class="kicker" id="lessonKicker">Урок</div>
+          <h2 id="lessonTitle">—</h2>
+        </div>
+        <button class="ghost big" data-gaze="true" id="exitLesson">← До списку</button>
+      </div>
+
+      <article class="lessonBody" id="lessonBody"></article>
+
+      <div class="row space">
+        <button class="big" data-gaze="true" id="prevPage">← Назад</button>
+        <div class="pageDots" id="pageDots"></div>
+        <button class="primary big" data-gaze="true" id="nextPage">Далі →</button>
+      </div>
+
+      <div class="row space">
+        <button class="big" data-gaze="true" id="startQuiz">🧠 Квіз</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Quiz -->
+  <section class="screen" id="screen-quiz">
+    <div class="card wide">
+      <div class="row space">
+        <div>
+          <div class="kicker">Квіз</div>
+          <h2 id="quizTitle">—</h2>
+        </div>
+        <button class="ghost big" data-gaze="true" id="exitQuiz">← Урок</button>
+      </div>
+
+      <div class="quizBox">
+        <div class="quizQ" id="quizQ">—</div>
+        <div class="quizOpts" id="quizOpts"></div>
+        <div class="row space">
+          <div class="pill" id="quizMeta">—</div>
+          <button class="primary big" data-gaze="true" id="quizNext" disabled>Далі</button>
+        </div>
+      </div>
+
+      <div class="toast" id="toast" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- Game -->
+  <section class="screen" id="screen-game">
+    <div class="card wide">
+      <div class="row space">
+        <div>
+          <div class="kicker">Тренажер</div>
+          <h2>Влуч у мішень поглядом</h2>
+        </div>
+        <button class="ghost big" data-gaze="true" id="backHome2">← Меню</button>
+      </div>
+
+      <div class="gameHud">
+        <div class="pill">Очки: <span id="score">0</span></div>
+        <div class="pill">Час: <span id="timeLeft">30</span>с</div>
+        <button class="primary big" data-gaze="true" id="startGame">Старт</button>
+      </div>
+
+      <div class="arena" id="arena">
+        <button class="target" id="target" data-gaze="true" aria-label="Мішень"></button>
+      </div>
+
+      <p class="hint">Порада: якщо мішень натискається випадково — збільшіть dwell або увімкніть “вимога стабільності”.</p>
+    </div>
+  </section>
+
+  <!-- Settings -->
+  <section class="screen" id="screen-settings">
+    <div class="card wide">
+      <div class="row space">
+        <h2>Налаштування</h2>
+        <button class="ghost big" data-gaze="true" id="backHome3">← Меню</button>
+      </div>
+
+      <div class="settingsGrid">
+        <div class="setCard">
+          <div class="setTitle">Dwell (мс)</div>
+          <p class="setDesc">Скільки часу треба тримати погляд на кнопці для “кліку”.</p>
+          <input type="range" id="dwellRange" min="500" max="2000" step="50" />
+          <div class="row space">
+            <span class="pill" id="dwellValue">—</span>
+            <button class="big" data-gaze="true" id="dwellReset">Скинути</button>
+          </div>
+        </div>
+
+        <div class="setCard">
+          <div class="setTitle">Вимога стабільності</div>
+          <p class="setDesc">Клік лише якщо погляд стабільний (менше тремтіння).</p>
+          <label class="switch">
+            <input type="checkbox" id="stableToggle" />
+            <span class="slider"></span>
+          </label>
+          <div class="setRow">
+            <span class="pill">Поріг (px)</span>
+            <input type="number" id="stablePx" min="10" max="80" step="5" value="35" />
+          </div>
+        </div>
+
+        <div class="setCard">
+          <div class="setTitle">Автоадаптація dwell</div>
+          <p class="setDesc">Платформа обчислює ваш “типовий” dwell і плавно підлаштовується.</p>
+          <label class="switch">
+            <input type="checkbox" id="autoToggle" />
+            <span class="slider"></span>
+          </label>
+          <div class="setRow">
+            <span class="pill">Остання медіана</span>
+            <span class="pill" id="autoMedian">—</span>
+          </div>
+          <button class="big" data-gaze="true" id="autoClear">Очистити статистику</button>
+        </div>
+
+        <div class="setCard">
+          <div class="setTitle">Debug</div>
+          <p class="setDesc">Показувати точки передбачення та відео превʼю (для команди).</p>
+          <label class="switch">
+            <input type="checkbox" id="debugToggle" />
+            <span class="slider"></span>
+          </label>
+          <div class="row">
+            <button class="big" data-gaze="true" id="btnRestartGaze">Перезапустити gaze</button>
+          </div>
+        </div>
+      </div>
+
+      <p class="hint">
+        Якщо користувач втомлюється: збільшити dwell, збільшити кнопки, додати паузи між діями.
+      </p>
+    </div>
+  </section>
+
+  <!-- Content -->
+  <script src="lessons.js"></script>
+
+  <!-- WebGazer (CDN from Brown demo site). If blocked, download from GitHub and serve locally. -->
+  <script src="https://webgazer.cs.brown.edu/webgazer.js"></script>
+
+  <script src="app.js"></script>
+</body>
+</html>
